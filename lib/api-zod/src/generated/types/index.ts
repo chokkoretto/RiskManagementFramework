@@ -18,6 +18,7 @@ export * from "./passwordReset";
 export * from "./recommendation";
 export * from "./recommendationFunction";
 export * from "./recommendationPriority";
+export * from "./signupInput";
 export * from "./user";
 export * from "./userInput";
 export * from "./userInputRole";

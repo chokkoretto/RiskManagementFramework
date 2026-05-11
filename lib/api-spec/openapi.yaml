@@ -54,6 +54,36 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /auth/signup:
+    post:
+      operationId: signup
+      tags: [auth]
+      summary: Self-register a new user account and log in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignupInput"
+      responses:
+        "201":
+          description: Account created and authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: Email already registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /auth/logout:
     post:
       operationId: logout
@@ -266,6 +296,17 @@ components:
         password:
           type: string
       required: [email, password]
+    SignupInput:
+      type: object
+      properties:
+        email:
+          type: string
+        name:
+          type: string
+        password:
+          type: string
+          minLength: 6
+      required: [email, name, password]
     UserInput:
       type: object
       properties:
@@ -302,7 +343,7 @@ components:
       properties:
         prompt:
           type: string
-          minLength: 10
+          minLength: 1
       required: [prompt]
     FunctionScore:
       type: object

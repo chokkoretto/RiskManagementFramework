@@ -8,6 +8,7 @@ import { Loader2 } from "lucide-react";
 import NotFound from "@/pages/not-found";
 import SidebarLayout from "@/components/layout";
 import Login from "@/pages/login";
+import Signup from "@/pages/signup";
 import LandingPage from "@/pages/landing";
 import Dashboard from "@/pages/dashboard";
 import AssessmentsList from "@/pages/assessments-list";
@@ -86,6 +87,7 @@ function Router() {
     <Switch>
       <Route path="/" component={RootRoute} />
       <Route path="/login" component={Login} />
+      <Route path="/signup" component={Signup} />
       
       <Route path="/assessments">
         {() => <ProtectedRoute component={AssessmentsList} />}

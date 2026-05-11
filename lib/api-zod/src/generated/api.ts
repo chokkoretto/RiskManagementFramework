@@ -31,6 +31,17 @@ export const LoginResponse = zod.object({
 });
 
 /**
+ * @summary Self-register a new user account and log in
+ */
+export const signupBodyPasswordMin = 6;
+
+export const SignupBody = zod.object({
+  email: zod.string(),
+  name: zod.string(),
+  password: zod.string().min(signupBodyPasswordMin),
+});
+
+/**
  * @summary Get the currently logged-in user
  */
 export const GetCurrentUserResponse = zod.object({
@@ -121,10 +132,9 @@ export const ListAssessmentsResponse = zod.array(ListAssessmentsResponseItem);
 /**
  * @summary Submit a situation prompt and receive a NIST AI RMF assessment
  */
-export const createAssessmentBodyPromptMin = 10;
 
 export const CreateAssessmentBody = zod.object({
-  prompt: zod.string().min(createAssessmentBodyPromptMin),
+  prompt: zod.string().min(1),
 });
 
 /**

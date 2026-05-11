@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useLocation } from "wouter";
+import { Link, useLocation } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -119,8 +119,11 @@ export default function Login() {
             </Form>
           </CardContent>
         </Card>
-        <p className="text-xs text-center text-muted-foreground mt-8">
-          Accounts are provisioned by an administrator. Contact your AI governance lead if you need access.
+        <p className="text-sm text-center text-muted-foreground mt-8">
+          Don't have an account?{" "}
+          <Link href="/signup" className="font-medium text-primary hover:underline">
+            Sign up
+          </Link>
         </p>
       </div>
     </div>

@@ -21,7 +21,7 @@ export default function LandingPage() {
           <Link href="/login" className="w-full sm:w-auto">
             <Button size="lg" className="w-full text-base h-12 px-8">Sign In</Button>
           </Link>
-          <Link href="/login" className="w-full sm:w-auto">
+          <Link href="/signup" className="w-full sm:w-auto">
             <Button variant="outline" size="lg" className="w-full text-base h-12 px-8">Get Started</Button>
           </Link>
         </div>

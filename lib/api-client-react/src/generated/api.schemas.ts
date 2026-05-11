@@ -33,6 +33,13 @@ export interface LoginInput {
   password: string;
 }
 
+export interface SignupInput {
+  email: string;
+  name: string;
+  /** @minLength 6 */
+  password: string;
+}
+
 export type UserInputRole = (typeof UserInputRole)[keyof typeof UserInputRole];
 
 export const UserInputRole = {
@@ -68,7 +75,7 @@ export interface PasswordReset {
 }
 
 export interface AssessmentInput {
-  /** @minLength 10 */
+  /** @minLength 1 */
   prompt: string;
 }
 
