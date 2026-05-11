@@ -1,186 +1,246 @@
-import { useState } from "react";
-import { Link, useLocation } from "wouter";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
+import { Link } from "wouter";
 import { format } from "date-fns";
 import { 
   useListAssessments, 
-  useCreateAssessment, 
-  getListAssessmentsQueryKey 
+  useGetCurrentUser,
+  getListAssessmentsQueryKey,
+  getGetCurrentUserQueryKey
 } from "@workspace/api-client-react";
-import { useQueryClient } from "@tanstack/react-query";
-import { ShieldCheck, Plus, FileText, ChevronRight, Loader2, Info } from "lucide-react";
+import { Plus, Activity, ClipboardList, TrendingUp, ChevronRight, FileText, ArrowUpRight, ArrowDownRight, Minus, Radar as RadarIcon } from "lucide-react";
+import { Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ResponsiveContainer } from "recharts";
 
 import { Button } from "@/components/ui/button";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from "@/components/ui/form";
-import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-
-const assessSchema = z.object({
-  prompt: z.string().min(10, { message: "Please provide a more detailed description of the AI scenario." }),
-});
-
-type AssessFormValues = z.infer<typeof assessSchema>;
 
 export default function Dashboard() {
-  const [, setLocation] = useLocation();
-  const queryClient = useQueryClient();
-  const [isProcessing, setIsProcessing] = useState(false);
+  const { data: user } = useGetCurrentUser({ query: { queryKey: getGetCurrentUserQueryKey() } });
+  const { data: assessments, isLoading } = useListAssessments({
+    query: { queryKey: getListAssessmentsQueryKey() }
+  });
 
-  const { data: assessments, isLoading: loadingAssessments } = useListAssessments();
+  // Calculate stats
+  const totalAssessments = assessments?.length || 0;
+  
+  let avgScore = 0;
+  let scoreDisplay = "—/100";
+  let radarData = [
+    { subject: "Govern", A: 0, fullMark: 100 },
+    { subject: "Map", A: 0, fullMark: 100 },
+    { subject: "Measure", A: 0, fullMark: 100 },
+    { subject: "Manage", A: 0, fullMark: 100 },
+  ];
+  let trendDisplay = { val: "N/A", type: "neutral", label: "vs previous" };
 
-  const createMutation = useCreateAssessment({
-    mutation: {
-      onSuccess: (data) => {
-        queryClient.invalidateQueries({ queryKey: getListAssessmentsQueryKey() });
-        setLocation(`/assessments/${data.id}`);
-      },
-      onError: () => {
-        setIsProcessing(false);
+  if (assessments && assessments.length > 0) {
+    let totalScores = 0;
+    let scoreCount = 0;
+    
+    const functionTotals: Record<string, { total: number, count: number }> = {
+      Govern: { total: 0, count: 0 },
+      Map: { total: 0, count: 0 },
+      Measure: { total: 0, count: 0 },
+      Manage: { total: 0, count: 0 },
+    };
+
+    assessments.forEach(a => {
+      if ((a as any).scores) {
+        (a as any).scores.forEach((s: any) => {
+          totalScores += s.currentScore;
+          scoreCount++;
+          if (functionTotals[s.function]) {
+            functionTotals[s.function].total += s.currentScore;
+            functionTotals[s.function].count++;
+          }
+        });
+      }
+    });
+
+    if (scoreCount > 0) {
+      avgScore = Math.round(totalScores / scoreCount);
+      scoreDisplay = `${avgScore}/100`;
+    }
+
+    radarData = ["Govern", "Map", "Measure", "Manage"].map(f => ({
+      subject: f,
+      A: functionTotals[f].count > 0 ? Math.round(functionTotals[f].total / functionTotals[f].count) : 0,
+      fullMark: 100
+    }));
+
+    if (assessments.length >= 2) {
+      // Assuming sorted by date desc
+      const getAvg = (a: any) => {
+        if (!a.scores || a.scores.length === 0) return 0;
+        return Math.round(a.scores.reduce((acc: number, s: any) => acc + s.currentScore, 0) / a.scores.length);
+      };
+      const latest = getAvg(assessments[0]);
+      const previous = getAvg(assessments[1]);
+      const diff = latest - previous;
+      if (diff > 0) {
+        trendDisplay = { val: `▲ ${diff} pts`, type: "positive", label: "vs previous" };
+      } else if (diff < 0) {
+        trendDisplay = { val: `▼ ${Math.abs(diff)} pts`, type: "negative", label: "vs previous" };
+      } else {
+        trendDisplay = { val: `— 0 pts`, type: "neutral", label: "vs previous" };
       }
     }
-  });
-
-  const form = useForm<AssessFormValues>({
-    resolver: zodResolver(assessSchema),
-    defaultValues: {
-      prompt: "",
-    },
-  });
-
-  function onSubmit(data: AssessFormValues) {
-    setIsProcessing(true);
-    createMutation.mutate({ data });
   }
 
+  const getMaturityColor = (maturity: string) => {
+    switch (maturity.toLowerCase()) {
+      case "initial": return "bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700";
+      case "developing": return "bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-800";
+      case "defined": return "bg-indigo-100 text-indigo-700 border-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-300 dark:border-indigo-800";
+      case "managed": return "bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-800";
+      case "optimizing": return "bg-violet-100 text-violet-700 border-violet-200 dark:bg-violet-900/30 dark:text-violet-300 dark:border-violet-800";
+      default: return "bg-muted text-muted-foreground";
+    }
+  };
+
   return (
-    <div className="space-y-10 max-w-5xl mx-auto">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight mb-2">Governance Dashboard</h1>
-        <p className="text-muted-foreground text-lg">Assess AI risk profiles and generate actionable NIST RMF guidance.</p>
+    <div className="space-y-8 max-w-6xl mx-auto">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight text-foreground">Welcome back, {user?.name}</h1>
+          <p className="text-muted-foreground text-lg mt-1">Track your AI risk management maturity against the NIST AI RMF.</p>
+        </div>
+        <Link href="/assessments/new">
+          <Button size="lg" className="h-11">
+            <Plus className="mr-2 h-5 w-5" />
+            New Assessment
+          </Button>
+        </Link>
       </div>
 
-      <Card className="border-primary/20 shadow-md">
-        <CardHeader className="bg-primary/5 border-b pb-6">
-          <CardTitle className="flex items-center gap-2 text-xl text-primary">
-            <ShieldCheck className="h-5 w-5" />
-            New Assessment
-          </CardTitle>
-          <CardDescription className="text-base">
-            Describe an AI system, proposed use case, or existing model to generate a risk posture analysis.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="pt-6">
-          {isProcessing ? (
-            <div className="flex flex-col items-center justify-center py-12 space-y-6 text-center">
-              <div className="relative">
-                <div className="absolute inset-0 bg-primary/20 blur-xl rounded-full"></div>
-                <Loader2 className="h-12 w-12 animate-spin text-primary relative z-10" />
-              </div>
-              <div className="space-y-2 max-w-md">
-                <h3 className="text-xl font-semibold">Analyzing AI Scenario</h3>
-                <p className="text-muted-foreground">
-                  Our advisor is evaluating your prompt against the NIST AI RMF framework. 
-                  This deep analysis typically takes 15-30 seconds.
-                </p>
-              </div>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <Card className="shadow-sm">
+          <CardContent className="p-6">
+            <div className="flex items-center gap-2 text-muted-foreground mb-4 font-medium">
+              <ClipboardList className="h-4 w-4" />
+              Total Assessments
             </div>
-          ) : (
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                <FormField
-                  control={form.control}
-                  name="prompt"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="sr-only">AI Scenario Description</FormLabel>
-                      <FormControl>
-                        <Textarea 
-                          placeholder="e.g. We are building an internal HR chatbot that uses an LLM to answer employee policy questions based on our handbook. It does not take actions, but handles sensitive inquiries."
-                          className="min-h-[160px] text-base resize-y font-normal"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormDescription>
-                        Include details about the model type, data sources, user base, and level of autonomy for best results.
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                
-                {createMutation.isError && (
-                  <Alert variant="destructive">
-                    <AlertTitle>Assessment Failed</AlertTitle>
-                    <AlertDescription>
-                      There was an error generating the assessment. Please try again or contact support.
-                    </AlertDescription>
-                  </Alert>
-                )}
-
-                <div className="flex justify-end">
-                  <Button type="submit" size="lg" className="w-full sm:w-auto">
-                    <Plus className="mr-2 h-5 w-5" />
-                    Generate Assessment
-                  </Button>
-                </div>
-              </form>
-            </Form>
-          )}
-        </CardContent>
-      </Card>
-
-      <div className="space-y-6">
-        <h2 className="text-2xl font-semibold tracking-tight border-b pb-2">Past Assessments</h2>
+            <div className="text-4xl font-bold">{isLoading ? <Skeleton className="h-10 w-16" /> : totalAssessments}</div>
+          </CardContent>
+        </Card>
         
-        {loadingAssessments ? (
-          <div className="space-y-4">
-            <Skeleton className="h-24 w-full rounded-xl" />
-            <Skeleton className="h-24 w-full rounded-xl" />
-            <Skeleton className="h-24 w-full rounded-xl" />
-          </div>
-        ) : !assessments || assessments.length === 0 ? (
-          <Card className="border-dashed bg-muted/20">
-            <CardContent className="flex flex-col items-center justify-center py-12 text-center">
-              <FileText className="h-12 w-12 text-muted-foreground/50 mb-4" />
-              <h3 className="text-lg font-medium text-foreground mb-1">No assessments yet</h3>
-              <p className="text-muted-foreground max-w-sm">
-                Generate your first assessment above to start evaluating AI risks and building your compliance posture.
-              </p>
-            </CardContent>
-          </Card>
-        ) : (
-          <div className="grid grid-cols-1 gap-4">
-            {assessments.map((assessment) => (
-              <Link key={assessment.id} href={`/assessments/${assessment.id}`}>
-                <Card className="transition-all hover:border-primary/50 hover:shadow-md cursor-pointer group">
-                  <CardContent className="p-5 flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
-                    <div className="space-y-2 flex-1 min-w-0">
-                      <div className="flex items-center gap-3 mb-1">
-                        <Badge variant="outline" className="font-medium bg-background">
-                          {assessment.overallMaturity}
-                        </Badge>
-                        <span className="text-xs text-muted-foreground">
-                          {format(new Date(assessment.createdAt), "MMM d, yyyy")}
-                        </span>
+        <Card className="shadow-sm">
+          <CardContent className="p-6">
+            <div className="flex items-center gap-2 text-muted-foreground mb-4 font-medium">
+              <Activity className="h-4 w-4" />
+              Average Score
+            </div>
+            <div className="text-4xl font-bold">{isLoading ? <Skeleton className="h-10 w-24" /> : scoreDisplay}</div>
+          </CardContent>
+        </Card>
+
+        <Card className="shadow-sm">
+          <CardContent className="p-6">
+            <div className="flex items-center gap-2 text-muted-foreground mb-4 font-medium">
+              <TrendingUp className="h-4 w-4" />
+              Trend
+            </div>
+            <div className="flex items-baseline gap-2">
+              {isLoading ? (
+                <Skeleton className="h-10 w-24" />
+              ) : (
+                <>
+                  <div className={`text-4xl font-bold ${trendDisplay.type === 'positive' ? 'text-emerald-600 dark:text-emerald-400' : trendDisplay.type === 'negative' ? 'text-destructive' : 'text-muted-foreground'}`}>
+                    {trendDisplay.val}
+                  </div>
+                  <span className="text-sm text-muted-foreground font-medium">{trendDisplay.label}</span>
+                </>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Card className="shadow-sm flex flex-col">
+          <CardHeader className="pb-2 border-b">
+            <CardTitle>RMF Function Scores</CardTitle>
+            <CardDescription>Average maturity score per function</CardDescription>
+          </CardHeader>
+          <CardContent className="p-6 flex-1 flex flex-col justify-center min-h-[350px]">
+            {isLoading ? (
+              <Skeleton className="h-full w-full rounded-full" />
+            ) : totalAssessments === 0 ? (
+              <div className="flex flex-col items-center text-center text-muted-foreground p-8">
+                <RadarIcon className="h-12 w-12 mb-4 opacity-20" />
+                <p>Submit your first assessment to populate function scores.</p>
+              </div>
+            ) : (
+              <div className="w-full h-[300px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <RadarChart cx="50%" cy="50%" outerRadius="70%" data={radarData}>
+                    <PolarGrid stroke="hsl(var(--border))" />
+                    <PolarAngleAxis dataKey="subject" tick={{ fill: "hsl(var(--foreground))", fontSize: 13, fontWeight: 500 }} />
+                    <PolarRadiusAxis angle={30} domain={[0, 100]} tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} />
+                    <Radar name="Current" dataKey="A" stroke="hsl(var(--primary))" fill="hsl(var(--primary))" fillOpacity={0.3} strokeWidth={2} />
+                  </RadarChart>
+                </ResponsiveContainer>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="shadow-sm flex flex-col">
+          <CardHeader className="pb-2 border-b flex flex-row items-center justify-between space-y-0">
+            <div>
+              <CardTitle>Recent Assessments</CardTitle>
+              <CardDescription>Your latest evaluations</CardDescription>
+            </div>
+            <Link href="/assessments" className="text-sm font-medium text-primary hover:underline">
+              View all →
+            </Link>
+          </CardHeader>
+          <CardContent className="p-0 flex-1">
+            {isLoading ? (
+              <div className="p-6 space-y-4">
+                <Skeleton className="h-16 w-full" />
+                <Skeleton className="h-16 w-full" />
+                <Skeleton className="h-16 w-full" />
+              </div>
+            ) : totalAssessments === 0 ? (
+              <div className="flex flex-col items-center justify-center p-12 text-center h-full">
+                <FileText className="h-12 w-12 text-muted-foreground/30 mb-4" />
+                <p className="text-muted-foreground mb-6">No assessments completed yet.</p>
+                <Link href="/assessments/new">
+                  <Button variant="outline">Start your first assessment</Button>
+                </Link>
+              </div>
+            ) : (
+              <div className="divide-y">
+                {(assessments ?? []).slice(0, 5).map((assessment) => {
+                  const title = assessment.prompt.length > 60 ? assessment.prompt.substring(0, 60) + "..." : assessment.prompt;
+                  let itemScore = 0;
+                  if ((assessment as any).scores && (assessment as any).scores.length > 0) {
+                    itemScore = Math.round((assessment as any).scores.reduce((acc: number, s: any) => acc + s.currentScore, 0) / (assessment as any).scores.length);
+                  }
+                  
+                  return (
+                    <Link key={assessment.id} href={`/assessments/${assessment.id}`} className="flex items-center justify-between p-4 hover:bg-muted/50 transition-colors group">
+                      <div className="min-w-0 pr-4">
+                        <p className="font-medium text-foreground truncate">{title}</p>
+                        <p className="text-sm text-muted-foreground mt-1">Assessment {format(new Date(assessment.createdAt), "MMM d, yyyy")}</p>
                       </div>
-                      <p className="text-sm text-foreground line-clamp-2 leading-relaxed">
-                        {assessment.prompt}
-                      </p>
-                    </div>
-                    <div className="flex-shrink-0 bg-secondary group-hover:bg-primary/10 text-muted-foreground group-hover:text-primary rounded-full p-2 transition-colors">
-                      <ChevronRight className="h-5 w-5" />
-                    </div>
-                  </CardContent>
-                </Card>
-              </Link>
-            ))}
-          </div>
-        )}
+                      <div className="flex flex-shrink-0 items-center gap-3">
+                        <div className="flex flex-col items-end gap-1">
+                          <Badge variant="outline" className={`font-semibold capitalize border ${getMaturityColor(assessment.overallMaturity)}`}>
+                            {assessment.overallMaturity}
+                          </Badge>
+                          {itemScore > 0 && <span className="text-xs font-semibold text-muted-foreground">{itemScore}/100</span>}
+                        </div>
+                        <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors" />
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

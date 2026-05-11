@@ -82,7 +82,7 @@
 
   --border: 214 32% 91%; /* slate-200 */
   --input: 214 32% 91%;
-  --ring: 201 96% 32%; /* primary blue */
+  --ring: 221 83% 53%; /* primary blue */
 
   --card: 0 0% 100%;
   --card-foreground: 222 47% 11%;
@@ -92,7 +92,7 @@
   --popover-foreground: 222 47% 11%;
   --popover-border: 214 32% 91%;
 
-  --primary: 201 96% 32%; /* #0369A1 sky-700 confident blue */
+  --primary: 221 83% 53%; /* #2563eb blue-600 */
   --primary-foreground: 0 0% 100%;
 
   --secondary: 210 40% 96%; /* slate-100 */

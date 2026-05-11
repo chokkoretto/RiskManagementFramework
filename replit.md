@@ -1,6 +1,8 @@
-# AI Governance Advisor
+# NIST AI RMF Advisor
 
 Web app that helps organizations assess and improve their AI governance posture using the NIST AI Risk Management Framework (Govern, Map, Measure, Manage). Users describe their AI situation in plain language; Claude analyzes it against NIST AI RMF and returns scored maturity, a radar chart of current vs. target state, and prioritized recommendations.
+
+UI shell: public landing page → login → sidebar layout (Dashboard, Assessments, New Assessment, AI Advisor, Users for admins). Bright-blue brand mark, dashboard with stat cards (total / average score / trend), an aggregate RMF radar, and a recent assessments list.
 
 ## Run & Operate
 
@@ -40,7 +42,7 @@ Change this immediately via the Admin → Users page after first login.
 - Session config: `artifacts/api-server/src/lib/session.ts`
 - Default admin seed: `artifacts/api-server/src/lib/seed.ts`
 - NIST system prompt for Claude: `artifacts/api-server/src/lib/nist-prompt.ts`
-- Frontend: `artifacts/ai-governance/src/{App.tsx, main.tsx, components/layout.tsx, pages/*}`
+- Frontend: `artifacts/ai-governance/src/{App.tsx, main.tsx, components/{layout,brand-mark}.tsx, pages/{landing,login,dashboard,new-assessment,assessments-list,assessment,admin}.tsx}`
 
 ## Architecture decisions
 

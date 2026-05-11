@@ -157,16 +157,16 @@ export default function AdminUsers() {
 
   return (
     <div className="space-y-8 max-w-5xl mx-auto">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b pb-6">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight mb-2">User Management</h1>
-          <p className="text-muted-foreground text-lg">Manage access to the AI Governance Advisor platform.</p>
+          <h1 className="text-3xl font-bold tracking-tight mb-2 text-foreground">User Management</h1>
+          <p className="text-muted-foreground text-lg">Manage access to the NIST AI RMF Advisor platform.</p>
         </div>
         
         <Dialog open={createOpen} onOpenChange={setCreateOpen}>
           <DialogTrigger asChild>
-            <Button>
-              <Plus className="mr-2 h-4 w-4" /> Add User
+            <Button size="lg" className="h-11">
+              <Plus className="mr-2 h-5 w-5" /> Add User
             </Button>
           </DialogTrigger>
           <DialogContent>

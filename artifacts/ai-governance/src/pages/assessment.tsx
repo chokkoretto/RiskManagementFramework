@@ -88,10 +88,23 @@ export default function AssessmentDetail({ id }: AssessmentDetailProps) {
     }
   };
 
+  const getMaturityColor = (maturity: string) => {
+    switch (maturity.toLowerCase()) {
+      case "initial": return "bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700";
+      case "developing": return "bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-800";
+      case "defined": return "bg-indigo-100 text-indigo-700 border-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-300 dark:border-indigo-800";
+      case "managed": return "bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-800";
+      case "optimizing": return "bg-violet-100 text-violet-700 border-violet-200 dark:bg-violet-900/30 dark:text-violet-300 dark:border-violet-800";
+      default: return "bg-muted text-muted-foreground";
+    }
+  };
+
   return (
     <div className="space-y-8 max-w-6xl mx-auto pb-12">
       <div className="flex items-center gap-2 text-sm text-muted-foreground mb-6">
         <Link href="/" className="hover:text-foreground transition-colors">Dashboard</Link>
+        <ChevronRight className="h-4 w-4" />
+        <Link href="/assessments" className="hover:text-foreground transition-colors">Assessments</Link>
         <ChevronRight className="h-4 w-4" />
         <span className="text-foreground font-medium">Assessment {assessment.id}</span>
       </div>
@@ -105,7 +118,7 @@ export default function AssessmentDetail({ id }: AssessmentDetailProps) {
         </div>
         <div className="bg-card border rounded-lg p-4 flex flex-col items-center justify-center min-w-[200px] shadow-sm">
           <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">Overall Posture</span>
-          <Badge className="text-lg px-4 py-1" variant="outline">
+          <Badge className={`text-lg px-4 py-1 capitalize border ${getMaturityColor(assessment.overallMaturity)}`} variant="outline">
             {assessment.overallMaturity}
           </Badge>
         </div>
@@ -113,7 +126,7 @@ export default function AssessmentDetail({ id }: AssessmentDetailProps) {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
-          <Card className="shadow-sm">
+          <Card className="shadow-sm border-border">
             <CardHeader className="bg-muted/30 pb-4">
               <CardTitle className="text-lg font-semibold">Executive Summary</CardTitle>
             </CardHeader>
@@ -122,7 +135,7 @@ export default function AssessmentDetail({ id }: AssessmentDetailProps) {
             </CardContent>
           </Card>
 
-          <Card className="shadow-sm">
+          <Card className="shadow-sm border-border">
             <CardHeader className="bg-muted/30 pb-4">
               <CardTitle className="text-lg font-semibold">Scenario Analyzed</CardTitle>
             </CardHeader>
@@ -135,7 +148,7 @@ export default function AssessmentDetail({ id }: AssessmentDetailProps) {
         </div>
 
         <div className="space-y-6">
-          <Card className="shadow-sm">
+          <Card className="shadow-sm border-border">
             <CardHeader className="bg-muted/30 pb-4">
               <CardTitle className="text-lg font-semibold">Maturity Gap Analysis</CardTitle>
               <CardDescription>Current vs Target (0-100)</CardDescription>

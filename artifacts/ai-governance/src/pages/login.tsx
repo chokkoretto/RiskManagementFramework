@@ -5,13 +5,14 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useLogin, getGetCurrentUserQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ShieldCheck, AlertCircle, Loader2 } from "lucide-react";
+import { AlertCircle, Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { BrandMark } from "@/components/brand-mark";
 
 const loginSchema = z.object({
   email: z.string().email({ message: "Please enter a valid email address." }),
@@ -54,18 +55,16 @@ export default function Login() {
   return (
     <div className="min-h-[100dvh] flex items-center justify-center bg-muted/30 p-4">
       <div className="w-full max-w-md">
-        <div className="flex flex-col items-center mb-8 text-center space-y-2">
-          <div className="bg-primary/10 p-3 rounded-xl mb-2">
-            <ShieldCheck className="h-8 w-8 text-primary" />
-          </div>
-          <h1 className="text-3xl font-semibold tracking-tight text-foreground">AI Governance Advisor</h1>
-          <p className="text-muted-foreground text-sm">Policy & Compliance Portal</p>
+        <div className="flex flex-col items-center mb-8 text-center space-y-3">
+          <BrandMark size={48} />
+          <h1 className="text-3xl font-bold tracking-tight text-foreground mt-2">NIST AI RMF Advisor</h1>
+          <p className="text-muted-foreground text-sm font-medium">AI Risk Management Framework Assessment Platform</p>
         </div>
 
-        <Card className="border-border shadow-sm">
-          <CardHeader className="space-y-1">
-            <CardTitle className="text-xl">Sign in</CardTitle>
-            <CardDescription>Enter your credentials to access your portal</CardDescription>
+        <Card className="border-border shadow-md">
+          <CardHeader className="space-y-1 pb-6">
+            <CardTitle className="text-xl">Sign in to NIST AI RMF Advisor</CardTitle>
+            <CardDescription className="text-base">Welcome back. Please sign in to continue.</CardDescription>
           </CardHeader>
           <CardContent>
             {errorMsg && (
@@ -77,15 +76,15 @@ export default function Login() {
             )}
 
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
                 <FormField
                   control={form.control}
                   name="email"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Email</FormLabel>
+                      <FormLabel>Email address</FormLabel>
                       <FormControl>
-                        <Input placeholder="admin@example.com" type="email" autoComplete="email" disabled={loginMutation.isPending} {...field} />
+                        <Input placeholder="Enter your email address" type="email" autoComplete="email" disabled={loginMutation.isPending} {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -106,21 +105,21 @@ export default function Login() {
                   )}
                 />
 
-                <Button type="submit" className="w-full mt-6" disabled={loginMutation.isPending}>
+                <Button type="submit" className="w-full mt-2 h-11 text-base" disabled={loginMutation.isPending}>
                   {loginMutation.isPending ? (
                     <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      <Loader2 className="mr-2 h-5 w-5 animate-spin" />
                       Signing in...
                     </>
                   ) : (
-                    "Sign in"
+                    "Continue"
                   )}
                 </Button>
               </form>
             </Form>
           </CardContent>
         </Card>
-        <p className="text-xs text-center text-muted-foreground mt-6">
+        <p className="text-xs text-center text-muted-foreground mt-8">
           Accounts are provisioned by an administrator. Contact your AI governance lead if you need access.
         </p>
       </div>
