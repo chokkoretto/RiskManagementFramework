@@ -2,7 +2,7 @@ import { ReactNode, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { useGetCurrentUser, useLogout, getGetCurrentUserQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { LayoutDashboard, ClipboardList, Plus, MessageSquare, ShieldCheck, LogOut, Loader2 } from "lucide-react";
+import { LayoutDashboard, ClipboardList, Plus, ShieldCheck, LogOut, Loader2 } from "lucide-react";
 import { BrandMark } from "./brand-mark";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
@@ -53,7 +53,6 @@ export default function SidebarLayout({ children }: SidebarLayoutProps) {
     { href: "/", label: "Dashboard", icon: LayoutDashboard },
     { href: "/assessments", label: "Assessments", icon: ClipboardList, startsWith: true },
     { href: "/assessments/new", label: "New Assessment", icon: Plus },
-    { href: "/assessments/new", label: "AI Advisor", icon: MessageSquare, hideFromStarts: true },
   ];
 
   if (user.role === "admin") {
@@ -63,9 +62,6 @@ export default function SidebarLayout({ children }: SidebarLayoutProps) {
   const isNavItemActive = (item: typeof navItems[0]) => {
     if (item.href === "/") {
       return location === "/";
-    }
-    if (item.hideFromStarts) {
-      return false; // we have another item for this
     }
     if (item.startsWith && location.startsWith(item.href) && location !== "/assessments/new") {
       return true;

@@ -17,7 +17,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 const assessSchema = z.object({
-  prompt: z.string().min(10, { message: "Please provide a more detailed description of the AI scenario." }),
+  prompt: z.string().min(1, { message: "Please enter a description before submitting." }),
 });
 
 type AssessFormValues = z.infer<typeof assessSchema>;
