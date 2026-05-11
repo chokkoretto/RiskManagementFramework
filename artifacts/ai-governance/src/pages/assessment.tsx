@@ -103,6 +103,12 @@ export default function AssessmentDetail({ id }: AssessmentDetailProps) {
     low: assessment.recommendations.filter(r => r.priority === "low").length,
   };
 
+  const priorityOrder: Record<RecommendationPriority, number> = { high: 0, medium: 1, low: 2 };
+  const sortByPriority = <T extends { priority: RecommendationPriority }>(items: T[]) =>
+    [...items].sort((a, b) => priorityOrder[a.priority] - priorityOrder[b.priority]);
+
+  const sortedRecommendations = sortByPriority(assessment.recommendations);
+
   const getMaturityColor = (maturity: string) => {
     switch (maturity.toLowerCase()) {
       case "initial": return "bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700";
@@ -254,7 +260,7 @@ export default function AssessmentDetail({ id }: AssessmentDetailProps) {
               </div>
             ) : (
               <div className="space-y-4">
-                {assessment.recommendations.map((rec, i) => (
+                {sortedRecommendations.map((rec, i) => (
                   <Card key={i} className={`border-l-4 ${getPriorityBorderClass(rec.priority)}`}>
                     <CardContent className="p-4 sm:p-5 flex flex-col sm:flex-row gap-4 sm:items-start">
                       <div className="mt-1 flex-shrink-0">
@@ -280,7 +286,7 @@ export default function AssessmentDetail({ id }: AssessmentDetailProps) {
           {/* Function-specific tabs */}
           {(["Govern", "Map", "Measure", "Manage"] as FunctionScoreFunction[]).map(func => {
             const funcScore = assessment.scores.find(s => s.function === func);
-            const funcRecs = assessment.recommendations.filter(r => r.function === func);
+            const funcRecs = sortByPriority(assessment.recommendations.filter(r => r.function === func));
             
             return (
               <TabsContent key={func} value={func} className="m-0 space-y-6">
