@@ -65,7 +65,7 @@ export default function NewAssessment() {
             AI System Details
           </CardTitle>
           <CardDescription className="text-base text-foreground/80 mt-2">
-            Describe the AI system, its intended use case, data sources, and target users. The more detail provided, the more accurate the NIST RMF mapping will be.
+            Describe the AI system, its intended use case, data sources, and target users. The more detail provided, the more accurate the NIST AI Risk Management Framework mapping will be.
           </CardDescription>
         </CardHeader>
         <CardContent className="pt-8">
