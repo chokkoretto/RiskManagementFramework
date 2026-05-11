@@ -70,22 +70,37 @@ export default function AssessmentDetail({ id }: AssessmentDetailProps) {
     fullMark: 100,
   }));
 
-  const getPriorityColor = (priority: RecommendationPriority) => {
+  const getPriorityIcon = (priority: RecommendationPriority) => {
     switch (priority) {
-      case "high": return "destructive";
-      case "medium": return "default"; // Will style custom
-      case "low": return "secondary";
-      default: return "outline";
+      case "high": return <ShieldAlert className="h-4 w-4 text-red-600" />;
+      case "medium": return <AlertTriangle className="h-4 w-4 text-yellow-600" />;
+      case "low": return <Info className="h-4 w-4 text-blue-600" />;
+      default: return null;
     }
   };
 
-  const getPriorityIcon = (priority: RecommendationPriority) => {
+  const getPriorityBadgeClass = (priority: RecommendationPriority) => {
     switch (priority) {
-      case "high": return <ShieldAlert className="h-4 w-4 text-destructive" />;
-      case "medium": return <AlertTriangle className="h-4 w-4 text-amber-500" />;
-      case "low": return <Info className="h-4 w-4 text-blue-500" />;
-      default: return null;
+      case "high": return "bg-red-100 text-red-700 border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-900";
+      case "medium": return "bg-yellow-100 text-yellow-800 border-yellow-200 dark:bg-yellow-950/40 dark:text-yellow-300 dark:border-yellow-900";
+      case "low": return "bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900";
+      default: return "bg-muted text-muted-foreground";
     }
+  };
+
+  const getPriorityBorderClass = (priority: RecommendationPriority) => {
+    switch (priority) {
+      case "high": return "border-l-red-500";
+      case "medium": return "border-l-yellow-500";
+      case "low": return "border-l-blue-500";
+      default: return "border-l-border";
+    }
+  };
+
+  const priorityCounts = {
+    high: assessment.recommendations.filter(r => r.priority === "high").length,
+    medium: assessment.recommendations.filter(r => r.priority === "medium").length,
+    low: assessment.recommendations.filter(r => r.priority === "low").length,
   };
 
   const getMaturityColor = (maturity: string) => {
@@ -191,34 +206,75 @@ export default function AssessmentDetail({ id }: AssessmentDetailProps) {
           </TabsList>
 
           <TabsContent value="all" className="space-y-6 m-0">
-            {/* Group recommendations by priority */}
-            {(["high", "medium", "low"] as RecommendationPriority[]).map(priority => {
-              const priorityRecs = assessment.recommendations.filter(r => r.priority === priority);
-              if (priorityRecs.length === 0) return null;
-              
-              return (
-                <div key={priority} className="space-y-4">
-                  <h3 className="text-lg font-semibold flex items-center gap-2 capitalize border-b pb-2">
-                    {getPriorityIcon(priority)} {priority} Priority Actions
-                  </h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {priorityRecs.map((rec, i) => (
-                      <Card key={i} className={`border-l-4 ${priority === 'high' ? 'border-l-destructive' : priority === 'medium' ? 'border-l-amber-500' : 'border-l-blue-500'}`}>
-                        <CardHeader className="py-4 pb-2">
-                          <div className="flex justify-between items-start">
-                            <Badge variant="outline" className="font-mono text-xs">{rec.subcategory}</Badge>
-                            <Badge variant="secondary" className="text-[10px] uppercase tracking-wider">{rec.function}</Badge>
-                          </div>
-                        </CardHeader>
-                        <CardContent className="py-2 pb-4">
-                          <p className="text-sm font-medium text-foreground">{rec.action}</p>
-                        </CardContent>
-                      </Card>
-                    ))}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <Card className="border-l-4 border-l-red-500">
+                <CardContent className="p-4 flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 rounded-md bg-red-100 dark:bg-red-950/40">
+                      <ShieldAlert className="h-5 w-5 text-red-600" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium text-muted-foreground">High Priority</p>
+                      <p className="text-2xl font-bold text-red-600">{priorityCounts.high}</p>
+                    </div>
                   </div>
-                </div>
-              );
-            })}
+                </CardContent>
+              </Card>
+              <Card className="border-l-4 border-l-yellow-500">
+                <CardContent className="p-4 flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 rounded-md bg-yellow-100 dark:bg-yellow-950/40">
+                      <AlertTriangle className="h-5 w-5 text-yellow-600" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium text-muted-foreground">Medium Priority</p>
+                      <p className="text-2xl font-bold text-yellow-600">{priorityCounts.medium}</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+              <Card className="border-l-4 border-l-blue-500">
+                <CardContent className="p-4 flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 rounded-md bg-blue-100 dark:bg-blue-950/40">
+                      <Info className="h-5 w-5 text-blue-600" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium text-muted-foreground">Low Priority</p>
+                      <p className="text-2xl font-bold text-blue-600">{priorityCounts.low}</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+
+            {assessment.recommendations.length === 0 ? (
+              <div className="text-center py-12 text-muted-foreground bg-muted/20 rounded-lg border border-dashed">
+                No recommendations were generated for this assessment.
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {assessment.recommendations.map((rec, i) => (
+                  <Card key={i} className={`border-l-4 ${getPriorityBorderClass(rec.priority)}`}>
+                    <CardContent className="p-4 sm:p-5 flex flex-col sm:flex-row gap-4 sm:items-start">
+                      <div className="mt-1 flex-shrink-0">
+                        {getPriorityIcon(rec.priority)}
+                      </div>
+                      <div className="space-y-2 flex-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge variant="outline" className="font-mono text-xs">{rec.subcategory}</Badge>
+                          <Badge variant="secondary" className="text-[10px] uppercase tracking-wider">{rec.function}</Badge>
+                          <Badge variant="outline" className={`uppercase text-[10px] tracking-wider border ${getPriorityBadgeClass(rec.priority)}`}>
+                            {rec.priority} Priority
+                          </Badge>
+                        </div>
+                        <p className="text-foreground font-medium leading-relaxed">{rec.action}</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
           </TabsContent>
 
           {/* Function-specific tabs */}
@@ -247,7 +303,7 @@ export default function AssessmentDetail({ id }: AssessmentDetailProps) {
 
                 <div className="grid grid-cols-1 gap-4">
                   {funcRecs.length > 0 ? funcRecs.map((rec, i) => (
-                    <Card key={i}>
+                    <Card key={i} className={`border-l-4 ${getPriorityBorderClass(rec.priority)}`}>
                       <CardContent className="p-4 sm:p-6 flex flex-col sm:flex-row gap-4 sm:items-start">
                         <div className="mt-1 flex-shrink-0">
                           {getPriorityIcon(rec.priority)}
@@ -255,7 +311,7 @@ export default function AssessmentDetail({ id }: AssessmentDetailProps) {
                         <div className="space-y-2 flex-1">
                           <div className="flex items-center gap-2">
                             <Badge variant="outline" className="font-mono">{rec.subcategory}</Badge>
-                            <Badge variant={getPriorityColor(rec.priority) as any} className="uppercase text-[10px] tracking-wider">
+                            <Badge variant="outline" className={`uppercase text-[10px] tracking-wider border ${getPriorityBadgeClass(rec.priority)}`}>
                               {rec.priority} Priority
                             </Badge>
                           </div>
