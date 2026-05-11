@@ -8,9 +8,153 @@
 import * as zod from "zod";
 
 /**
- * Returns server health status
  * @summary Health check
  */
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
+});
+
+/**
+ * @summary Log in with email and password
+ */
+export const LoginBody = zod.object({
+  email: zod.string(),
+  password: zod.string(),
+});
+
+export const LoginResponse = zod.object({
+  id: zod.number(),
+  email: zod.string(),
+  name: zod.string(),
+  role: zod.enum(["admin", "user"]),
+  createdAt: zod.coerce.date(),
+});
+
+/**
+ * @summary Get the currently logged-in user
+ */
+export const GetCurrentUserResponse = zod.object({
+  id: zod.number(),
+  email: zod.string(),
+  name: zod.string(),
+  role: zod.enum(["admin", "user"]),
+  createdAt: zod.coerce.date(),
+});
+
+/**
+ * @summary List all user accounts (admin only)
+ */
+export const ListUsersResponseItem = zod.object({
+  id: zod.number(),
+  email: zod.string(),
+  name: zod.string(),
+  role: zod.enum(["admin", "user"]),
+  createdAt: zod.coerce.date(),
+});
+export const ListUsersResponse = zod.array(ListUsersResponseItem);
+
+/**
+ * @summary Create a new user (admin only)
+ */
+export const createUserBodyPasswordMin = 6;
+
+export const CreateUserBody = zod.object({
+  email: zod.string(),
+  name: zod.string(),
+  password: zod.string().min(createUserBodyPasswordMin),
+  role: zod.enum(["admin", "user"]),
+});
+
+/**
+ * @summary Update a user (admin only)
+ */
+export const UpdateUserParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const UpdateUserBody = zod.object({
+  email: zod.string().optional(),
+  name: zod.string().optional(),
+  role: zod.enum(["admin", "user"]).optional(),
+});
+
+export const UpdateUserResponse = zod.object({
+  id: zod.number(),
+  email: zod.string(),
+  name: zod.string(),
+  role: zod.enum(["admin", "user"]),
+  createdAt: zod.coerce.date(),
+});
+
+/**
+ * @summary Delete a user (admin only)
+ */
+export const DeleteUserParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+/**
+ * @summary Reset a user's password (admin only)
+ */
+export const ResetUserPasswordParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const resetUserPasswordBodyPasswordMin = 6;
+
+export const ResetUserPasswordBody = zod.object({
+  password: zod.string().min(resetUserPasswordBodyPasswordMin),
+});
+
+/**
+ * @summary List assessments for the current user
+ */
+export const ListAssessmentsResponseItem = zod.object({
+  id: zod.number(),
+  userId: zod.number(),
+  prompt: zod.string(),
+  overallMaturity: zod.string(),
+  createdAt: zod.coerce.date(),
+});
+export const ListAssessmentsResponse = zod.array(ListAssessmentsResponseItem);
+
+/**
+ * @summary Submit a situation prompt and receive a NIST AI RMF assessment
+ */
+export const createAssessmentBodyPromptMin = 10;
+
+export const CreateAssessmentBody = zod.object({
+  prompt: zod.string().min(createAssessmentBodyPromptMin),
+});
+
+/**
+ * @summary Get a single assessment
+ */
+export const GetAssessmentParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GetAssessmentResponse = zod.object({
+  id: zod.number(),
+  userId: zod.number(),
+  prompt: zod.string(),
+  summary: zod.string(),
+  overallMaturity: zod.string(),
+  scores: zod.array(
+    zod.object({
+      function: zod.enum(["Govern", "Map", "Measure", "Manage"]),
+      currentScore: zod.number().describe("Current maturity 0-100"),
+      targetScore: zod.number().describe("Recommended target maturity 0-100"),
+      rationale: zod.string(),
+    }),
+  ),
+  recommendations: zod.array(
+    zod.object({
+      function: zod.enum(["Govern", "Map", "Measure", "Manage"]),
+      subcategory: zod.string().describe('e.g. \"GOVERN 1.1\"'),
+      priority: zod.enum(["high", "medium", "low"]),
+      action: zod.string(),
+    }),
+  ),
+  createdAt: zod.coerce.date(),
 });

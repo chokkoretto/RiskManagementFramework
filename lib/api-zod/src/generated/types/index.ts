@@ -6,4 +6,21 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./apiError";
+export * from "./assessment";
+export * from "./assessmentInput";
+export * from "./assessmentSummary";
+export * from "./functionScore";
+export * from "./functionScoreFunction";
 export * from "./healthStatus";
+export * from "./loginInput";
+export * from "./passwordReset";
+export * from "./recommendation";
+export * from "./recommendationFunction";
+export * from "./recommendationPriority";
+export * from "./user";
+export * from "./userInput";
+export * from "./userInputRole";
+export * from "./userRole";
+export * from "./userUpdate";
+export * from "./userUpdateRole";

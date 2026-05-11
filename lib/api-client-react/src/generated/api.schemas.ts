@@ -8,3 +8,131 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface ApiError {
+  error: string;
+}
+
+export type UserRole = (typeof UserRole)[keyof typeof UserRole];
+
+export const UserRole = {
+  admin: "admin",
+  user: "user",
+} as const;
+
+export interface User {
+  id: number;
+  email: string;
+  name: string;
+  role: UserRole;
+  createdAt: string;
+}
+
+export interface LoginInput {
+  email: string;
+  password: string;
+}
+
+export type UserInputRole = (typeof UserInputRole)[keyof typeof UserInputRole];
+
+export const UserInputRole = {
+  admin: "admin",
+  user: "user",
+} as const;
+
+export interface UserInput {
+  email: string;
+  name: string;
+  /** @minLength 6 */
+  password: string;
+  role: UserInputRole;
+}
+
+export type UserUpdateRole =
+  (typeof UserUpdateRole)[keyof typeof UserUpdateRole];
+
+export const UserUpdateRole = {
+  admin: "admin",
+  user: "user",
+} as const;
+
+export interface UserUpdate {
+  email?: string;
+  name?: string;
+  role?: UserUpdateRole;
+}
+
+export interface PasswordReset {
+  /** @minLength 6 */
+  password: string;
+}
+
+export interface AssessmentInput {
+  /** @minLength 10 */
+  prompt: string;
+}
+
+export type FunctionScoreFunction =
+  (typeof FunctionScoreFunction)[keyof typeof FunctionScoreFunction];
+
+export const FunctionScoreFunction = {
+  Govern: "Govern",
+  Map: "Map",
+  Measure: "Measure",
+  Manage: "Manage",
+} as const;
+
+export interface FunctionScore {
+  function: FunctionScoreFunction;
+  /** Current maturity 0-100 */
+  currentScore: number;
+  /** Recommended target maturity 0-100 */
+  targetScore: number;
+  rationale: string;
+}
+
+export type RecommendationFunction =
+  (typeof RecommendationFunction)[keyof typeof RecommendationFunction];
+
+export const RecommendationFunction = {
+  Govern: "Govern",
+  Map: "Map",
+  Measure: "Measure",
+  Manage: "Manage",
+} as const;
+
+export type RecommendationPriority =
+  (typeof RecommendationPriority)[keyof typeof RecommendationPriority];
+
+export const RecommendationPriority = {
+  high: "high",
+  medium: "medium",
+  low: "low",
+} as const;
+
+export interface Recommendation {
+  function: RecommendationFunction;
+  /** e.g. "GOVERN 1.1" */
+  subcategory: string;
+  priority: RecommendationPriority;
+  action: string;
+}
+
+export interface Assessment {
+  id: number;
+  userId: number;
+  prompt: string;
+  summary: string;
+  overallMaturity: string;
+  scores: FunctionScore[];
+  recommendations: Recommendation[];
+  createdAt: string;
+}
+
+export interface AssessmentSummary {
+  id: number;
+  userId: number;
+  prompt: string;
+  overallMaturity: string;
+  createdAt: string;
+}

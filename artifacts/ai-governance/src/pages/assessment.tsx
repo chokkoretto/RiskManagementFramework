@@ -1,0 +1,266 @@
+import { useGetAssessment, getGetAssessmentQueryKey, RecommendationPriority, FunctionScoreFunction } from "@workspace/api-client-react";
+import { Link } from "wouter";
+import { Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ResponsiveContainer, Tooltip as RechartsTooltip, Legend } from "recharts";
+import { ArrowLeft, CheckCircle2, ShieldAlert, AlertTriangle, Info, Target, TargetIcon, LayoutDashboard, ChevronRight } from "lucide-react";
+
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+
+interface AssessmentDetailProps {
+  id: string;
+}
+
+export default function AssessmentDetail({ id }: AssessmentDetailProps) {
+  const numericId = parseInt(id, 10);
+  
+  const { data: assessment, isLoading, isError } = useGetAssessment(numericId, {
+    query: {
+      enabled: !isNaN(numericId),
+      queryKey: getGetAssessmentQueryKey(numericId),
+    }
+  });
+
+  if (isNaN(numericId)) {
+    return (
+      <div className="flex flex-col items-center justify-center py-20 text-center">
+        <AlertTriangle className="h-10 w-10 text-destructive mb-4" />
+        <h2 className="text-2xl font-bold mb-2">Invalid Assessment ID</h2>
+        <Link href="/" className="text-primary hover:underline flex items-center gap-1">
+          <ArrowLeft className="h-4 w-4" /> Return to Dashboard
+        </Link>
+      </div>
+    );
+  }
+
+  if (isLoading) {
+    return (
+      <div className="space-y-8 max-w-6xl mx-auto">
+        <Skeleton className="h-8 w-32" />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <Skeleton className="h-[400px] md:col-span-2 rounded-xl" />
+          <Skeleton className="h-[400px] rounded-xl" />
+        </div>
+        <Skeleton className="h-96 w-full rounded-xl" />
+      </div>
+    );
+  }
+
+  if (isError || !assessment) {
+    return (
+      <div className="flex flex-col items-center justify-center py-20 text-center">
+        <AlertTriangle className="h-10 w-10 text-destructive mb-4" />
+        <h2 className="text-2xl font-bold mb-2">Assessment Not Found</h2>
+        <p className="text-muted-foreground mb-6">The requested assessment could not be loaded or you don't have access to it.</p>
+        <Link href="/" className="text-primary hover:underline flex items-center gap-1">
+          <ArrowLeft className="h-4 w-4" /> Return to Dashboard
+        </Link>
+      </div>
+    );
+  }
+
+  // Format data for radar chart
+  const radarData = assessment.scores.map(score => ({
+    subject: score.function,
+    A: score.currentScore,
+    B: score.targetScore,
+    fullMark: 100,
+  }));
+
+  const getPriorityColor = (priority: RecommendationPriority) => {
+    switch (priority) {
+      case "high": return "destructive";
+      case "medium": return "default"; // Will style custom
+      case "low": return "secondary";
+      default: return "outline";
+    }
+  };
+
+  const getPriorityIcon = (priority: RecommendationPriority) => {
+    switch (priority) {
+      case "high": return <ShieldAlert className="h-4 w-4 text-destructive" />;
+      case "medium": return <AlertTriangle className="h-4 w-4 text-amber-500" />;
+      case "low": return <Info className="h-4 w-4 text-blue-500" />;
+      default: return null;
+    }
+  };
+
+  return (
+    <div className="space-y-8 max-w-6xl mx-auto pb-12">
+      <div className="flex items-center gap-2 text-sm text-muted-foreground mb-6">
+        <Link href="/" className="hover:text-foreground transition-colors">Dashboard</Link>
+        <ChevronRight className="h-4 w-4" />
+        <span className="text-foreground font-medium">Assessment {assessment.id}</span>
+      </div>
+
+      <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
+        <div className="space-y-2 flex-1">
+          <h1 className="text-3xl font-bold tracking-tight text-foreground">Risk & Maturity Analysis</h1>
+          <p className="text-muted-foreground leading-relaxed max-w-3xl">
+            Generated based on the NIST AI Risk Management Framework guidelines.
+          </p>
+        </div>
+        <div className="bg-card border rounded-lg p-4 flex flex-col items-center justify-center min-w-[200px] shadow-sm">
+          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">Overall Posture</span>
+          <Badge className="text-lg px-4 py-1" variant="outline">
+            {assessment.overallMaturity}
+          </Badge>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 space-y-6">
+          <Card className="shadow-sm">
+            <CardHeader className="bg-muted/30 pb-4">
+              <CardTitle className="text-lg font-semibold">Executive Summary</CardTitle>
+            </CardHeader>
+            <CardContent className="pt-6 prose prose-slate dark:prose-invert max-w-none">
+              <div className="whitespace-pre-wrap text-foreground/90 leading-relaxed">{assessment.summary}</div>
+            </CardContent>
+          </Card>
+
+          <Card className="shadow-sm">
+            <CardHeader className="bg-muted/30 pb-4">
+              <CardTitle className="text-lg font-semibold">Scenario Analyzed</CardTitle>
+            </CardHeader>
+            <CardContent className="pt-6">
+              <div className="bg-muted/50 p-4 rounded-md text-sm text-muted-foreground italic border-l-4 border-l-primary/30">
+                "{assessment.prompt}"
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="space-y-6">
+          <Card className="shadow-sm">
+            <CardHeader className="bg-muted/30 pb-4">
+              <CardTitle className="text-lg font-semibold">Maturity Gap Analysis</CardTitle>
+              <CardDescription>Current vs Target (0-100)</CardDescription>
+            </CardHeader>
+            <CardContent className="pt-6 pb-2 px-2">
+              <div className="h-[300px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <RadarChart cx="50%" cy="50%" outerRadius="70%" data={radarData}>
+                    <PolarGrid stroke="hsl(var(--border))" />
+                    <PolarAngleAxis dataKey="subject" tick={{ fill: "hsl(var(--foreground))", fontSize: 12, fontWeight: 500 }} />
+                    <PolarRadiusAxis angle={30} domain={[0, 100]} tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 10 }} />
+                    <Radar name="Current" dataKey="A" stroke="hsl(var(--primary))" fill="hsl(var(--primary))" fillOpacity={0.4} />
+                    <Radar name="Target" dataKey="B" stroke="hsl(var(--chart-2))" fill="hsl(var(--chart-2))" fillOpacity={0.4} />
+                    <Legend wrapperStyle={{ fontSize: '12px' }} />
+                    <RechartsTooltip 
+                      contentStyle={{ backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', borderRadius: '8px' }}
+                      itemStyle={{ color: 'hsl(var(--foreground))' }}
+                    />
+                  </RadarChart>
+                </ResponsiveContainer>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+
+      <div className="space-y-6 pt-6">
+        <div>
+          <h2 className="text-2xl font-bold tracking-tight mb-1">Functional Analysis & Recommendations</h2>
+          <p className="text-muted-foreground">Prioritized action items mapped to NIST AI RMF core functions.</p>
+        </div>
+
+        <Tabs defaultValue="all" className="w-full">
+          <TabsList className="mb-6 grid w-full grid-cols-5 bg-muted/50 p-1">
+            <TabsTrigger value="all">All Recommendations</TabsTrigger>
+            <TabsTrigger value="Govern">GOVERN</TabsTrigger>
+            <TabsTrigger value="Map">MAP</TabsTrigger>
+            <TabsTrigger value="Measure">MEASURE</TabsTrigger>
+            <TabsTrigger value="Manage">MANAGE</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="all" className="space-y-6 m-0">
+            {/* Group recommendations by priority */}
+            {(["high", "medium", "low"] as RecommendationPriority[]).map(priority => {
+              const priorityRecs = assessment.recommendations.filter(r => r.priority === priority);
+              if (priorityRecs.length === 0) return null;
+              
+              return (
+                <div key={priority} className="space-y-4">
+                  <h3 className="text-lg font-semibold flex items-center gap-2 capitalize border-b pb-2">
+                    {getPriorityIcon(priority)} {priority} Priority Actions
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {priorityRecs.map((rec, i) => (
+                      <Card key={i} className={`border-l-4 ${priority === 'high' ? 'border-l-destructive' : priority === 'medium' ? 'border-l-amber-500' : 'border-l-blue-500'}`}>
+                        <CardHeader className="py-4 pb-2">
+                          <div className="flex justify-between items-start">
+                            <Badge variant="outline" className="font-mono text-xs">{rec.subcategory}</Badge>
+                            <Badge variant="secondary" className="text-[10px] uppercase tracking-wider">{rec.function}</Badge>
+                          </div>
+                        </CardHeader>
+                        <CardContent className="py-2 pb-4">
+                          <p className="text-sm font-medium text-foreground">{rec.action}</p>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </TabsContent>
+
+          {/* Function-specific tabs */}
+          {(["Govern", "Map", "Measure", "Manage"] as FunctionScoreFunction[]).map(func => {
+            const funcScore = assessment.scores.find(s => s.function === func);
+            const funcRecs = assessment.recommendations.filter(r => r.function === func);
+            
+            return (
+              <TabsContent key={func} value={func} className="m-0 space-y-6">
+                {funcScore && (
+                  <Card className="bg-primary/5 border-primary/20">
+                    <CardHeader>
+                      <CardTitle className="flex items-center justify-between">
+                        <span>{func.toUpperCase()} Function Analysis</span>
+                        <div className="flex items-center gap-4 text-sm font-normal">
+                          <div className="flex items-center gap-1"><TargetIcon className="h-4 w-4 text-chart-2" /> Target: <span className="font-bold">{funcScore.targetScore}</span></div>
+                          <div className="flex items-center gap-1"><LayoutDashboard className="h-4 w-4 text-primary" /> Current: <span className="font-bold">{funcScore.currentScore}</span></div>
+                        </div>
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <p className="text-muted-foreground">{funcScore.rationale}</p>
+                    </CardContent>
+                  </Card>
+                )}
+
+                <div className="grid grid-cols-1 gap-4">
+                  {funcRecs.length > 0 ? funcRecs.map((rec, i) => (
+                    <Card key={i}>
+                      <CardContent className="p-4 sm:p-6 flex flex-col sm:flex-row gap-4 sm:items-start">
+                        <div className="mt-1 flex-shrink-0">
+                          {getPriorityIcon(rec.priority)}
+                        </div>
+                        <div className="space-y-2 flex-1">
+                          <div className="flex items-center gap-2">
+                            <Badge variant="outline" className="font-mono">{rec.subcategory}</Badge>
+                            <Badge variant={getPriorityColor(rec.priority) as any} className="uppercase text-[10px] tracking-wider">
+                              {rec.priority} Priority
+                            </Badge>
+                          </div>
+                          <p className="text-foreground font-medium leading-relaxed">{rec.action}</p>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )) : (
+                    <div className="text-center py-12 text-muted-foreground bg-muted/20 rounded-lg border border-dashed">
+                      No specific recommendations for this function.
+                    </div>
+                  )}
+                </div>
+              </TabsContent>
+            );
+          })}
+        </Tabs>
+      </div>
+    </div>
+  );
+}
