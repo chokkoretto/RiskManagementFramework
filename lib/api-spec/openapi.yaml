@@ -16,6 +16,8 @@ tags:
     description: User account management (admin)
   - name: assessments
     description: NIST AI RMF assessments
+  - name: projects
+    description: Compliance projects and evidence
 paths:
   /healthz:
     get:
@@ -256,6 +258,144 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiError"
 
+  /requirements:
+    get:
+      operationId: listRequirements
+      tags: [projects]
+      summary: List NIST AI RMF compliance requirements
+      responses:
+        "200":
+          description: List of NIST AI RMF requirements
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NistRequirement"
+
+  /projects:
+    get:
+      operationId: listProjects
+      tags: [projects]
+      summary: List compliance projects for the current user
+      responses:
+        "200":
+          description: Project summaries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProjectSummary"
+    post:
+      operationId: createProject
+      tags: [projects]
+      summary: Create a compliance project
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectInput"
+      responses:
+        "201":
+          description: Project created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+  /projects/{id}:
+    get:
+      operationId: getProject
+      tags: [projects]
+      summary: Get a project with NIST requirements, evidence, and checklist
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Project details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectDetail"
+  /projects/{id}/requirements/{requirementId}:
+    patch:
+      operationId: updateProjectRequirement
+      tags: [projects]
+      summary: Update requirement status, priority, or notes for a project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: requirementId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectRequirementUpdate"
+      responses:
+        "200":
+          description: Requirement state updated
+  /projects/{id}/requirements/{requirementId}/evidence:
+    post:
+      operationId: uploadEvidence
+      tags: [projects]
+      summary: Upload a file as evidence for a requirement
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: requirementId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EvidenceInput"
+      responses:
+        "201":
+          description: Evidence uploaded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EvidenceFile"
+  /projects/{id}/evidence/{evidenceId}:
+    delete:
+      operationId: deleteEvidence
+      tags: [projects]
+      summary: Delete an evidence file from a project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: evidenceId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Evidence deleted
+
 components:
   schemas:
     HealthStatus:
@@ -399,7 +539,17 @@ components:
         createdAt:
           type: string
           format: date-time
-      required: [id, userId, prompt, summary, overallMaturity, scores, recommendations, createdAt]
+      required:
+        [
+          id,
+          userId,
+          prompt,
+          summary,
+          overallMaturity,
+          scores,
+          recommendations,
+          createdAt,
+        ]
     AssessmentSummary:
       type: object
       properties:
@@ -415,3 +565,142 @@ components:
           type: string
           format: date-time
       required: [id, userId, prompt, overallMaturity, createdAt]
+    NistRequirement:
+      type: object
+      properties:
+        id:
+          type: string
+        function:
+          type: string
+          enum: [Govern, Map, Measure, Manage]
+        title:
+          type: string
+        description:
+          type: string
+      required: [id, function, title, description]
+    ProjectInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        description:
+          type: string
+      required: [name]
+    Project:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, userId, name, description, createdAt, updatedAt]
+    ProjectSummary:
+      allOf:
+        - $ref: "#/components/schemas/Project"
+        - type: object
+          properties:
+            requirementCount:
+              type: integer
+            metCount:
+              type: integer
+            needsAttentionCount:
+              type: integer
+            evidenceCount:
+              type: integer
+          required:
+            [requirementCount, metCount, needsAttentionCount, evidenceCount]
+    ProjectRequirementUpdate:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [not_started, in_progress, met, needs_attention]
+        priority:
+          type: string
+          enum: [high, medium, low]
+        notes:
+          type: string
+    EvidenceInput:
+      type: object
+      properties:
+        fileName:
+          type: string
+        mimeType:
+          type: string
+        dataUrl:
+          type: string
+      required: [fileName, mimeType, dataUrl]
+    EvidenceFile:
+      type: object
+      properties:
+        id:
+          type: integer
+        projectId:
+          type: integer
+        requirementId:
+          type: string
+        fileName:
+          type: string
+        mimeType:
+          type: string
+        dataUrl:
+          type: string
+        isViewable:
+          type: boolean
+        uploadedAt:
+          type: string
+          format: date-time
+      required:
+        [
+          id,
+          projectId,
+          requirementId,
+          fileName,
+          mimeType,
+          dataUrl,
+          isViewable,
+          uploadedAt,
+        ]
+    RequirementOverview:
+      allOf:
+        - $ref: "#/components/schemas/NistRequirement"
+        - type: object
+          properties:
+            status:
+              type: string
+              enum: [not_started, in_progress, met, needs_attention]
+            priority:
+              type: string
+              enum: [high, medium, low]
+            notes:
+              type: string
+            evidence:
+              type: array
+              items:
+                $ref: "#/components/schemas/EvidenceFile"
+          required: [status, priority, notes, evidence]
+    ProjectDetail:
+      type: object
+      properties:
+        project:
+          $ref: "#/components/schemas/Project"
+        requirements:
+          type: array
+          items:
+            $ref: "#/components/schemas/RequirementOverview"
+        checklist:
+          type: array
+          items:
+            $ref: "#/components/schemas/RequirementOverview"
+      required: [project, requirements, checklist]
