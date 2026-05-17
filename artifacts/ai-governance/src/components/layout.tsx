@@ -1,8 +1,20 @@
 import { ReactNode, useEffect } from "react";
 import { Link, useLocation } from "wouter";
-import { useGetCurrentUser, useLogout, getGetCurrentUserQueryKey } from "@workspace/api-client-react";
+import {
+  useGetCurrentUser,
+  useLogout,
+  getGetCurrentUserQueryKey,
+} from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { LayoutDashboard, ClipboardList, Plus, ShieldCheck, LogOut, Loader2 } from "lucide-react";
+import {
+  LayoutDashboard,
+  ClipboardList,
+  FolderKanban,
+  Plus,
+  ShieldCheck,
+  LogOut,
+  Loader2,
+} from "lucide-react";
 import { BrandMark } from "./brand-mark";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
@@ -13,12 +25,16 @@ interface SidebarLayoutProps {
 export default function SidebarLayout({ children }: SidebarLayoutProps) {
   const [location, setLocation] = useLocation();
   const queryClient = useQueryClient();
-  
-  const { data: user, isLoading, isError } = useGetCurrentUser({
+
+  const {
+    data: user,
+    isLoading,
+    isError,
+  } = useGetCurrentUser({
     query: {
       retry: false,
       queryKey: getGetCurrentUserQueryKey(),
-    }
+    },
   });
 
   const logoutMutation = useLogout({
@@ -26,8 +42,8 @@ export default function SidebarLayout({ children }: SidebarLayoutProps) {
       onSuccess: () => {
         queryClient.setQueryData(getGetCurrentUserQueryKey(), null);
         setLocation("/login");
-      }
-    }
+      },
+    },
   });
 
   useEffect(() => {
@@ -40,7 +56,9 @@ export default function SidebarLayout({ children }: SidebarLayoutProps) {
     return (
       <div className="min-h-[100dvh] flex flex-col items-center justify-center bg-background text-foreground">
         <Loader2 className="h-8 w-8 animate-spin text-primary mb-4" />
-        <p className="text-muted-foreground text-sm font-medium tracking-wide">Loading NIST AI RMF Advisor...</p>
+        <p className="text-muted-foreground text-sm font-medium tracking-wide">
+          Loading NIST AI RMF Advisor...
+        </p>
       </div>
     );
   }
@@ -51,7 +69,18 @@ export default function SidebarLayout({ children }: SidebarLayoutProps) {
 
   const navItems = [
     { href: "/", label: "Dashboard", icon: LayoutDashboard },
-    { href: "/assessments", label: "Assessments", icon: ClipboardList, startsWith: true },
+    {
+      href: "/projects",
+      label: "Projects",
+      icon: FolderKanban,
+      startsWith: true,
+    },
+    {
+      href: "/assessments",
+      label: "Assessments",
+      icon: ClipboardList,
+      startsWith: true,
+    },
     { href: "/assessments/new", label: "New Assessment", icon: Plus },
   ];
 
@@ -59,11 +88,15 @@ export default function SidebarLayout({ children }: SidebarLayoutProps) {
     navItems.push({ href: "/admin/users", label: "Users", icon: ShieldCheck });
   }
 
-  const isNavItemActive = (item: typeof navItems[0]) => {
+  const isNavItemActive = (item: (typeof navItems)[0]) => {
     if (item.href === "/") {
       return location === "/";
     }
-    if (item.startsWith && location.startsWith(item.href) && location !== "/assessments/new") {
+    if (
+      item.startsWith &&
+      location.startsWith(item.href) &&
+      location !== "/assessments/new"
+    ) {
       return true;
     }
     if (!item.startsWith && location === item.href) {
@@ -77,11 +110,18 @@ export default function SidebarLayout({ children }: SidebarLayoutProps) {
       {/* Sidebar */}
       <aside className="w-[240px] flex flex-col bg-card border-r fixed inset-y-0 left-0 z-10">
         <div className="p-6 pb-4">
-          <Link href="/" className="flex items-center gap-3 transition-opacity hover:opacity-80">
+          <Link
+            href="/"
+            className="flex items-center gap-3 transition-opacity hover:opacity-80"
+          >
             <BrandMark size={32} />
             <div className="flex flex-col">
-              <span className="font-semibold text-sm leading-tight text-foreground">NIST AI RMF</span>
-              <span className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Advisor</span>
+              <span className="font-semibold text-sm leading-tight text-foreground">
+                NIST AI RMF
+              </span>
+              <span className="text-xs text-muted-foreground font-medium uppercase tracking-wider">
+                Advisor
+              </span>
             </div>
           </Link>
         </div>
@@ -94,7 +134,11 @@ export default function SidebarLayout({ children }: SidebarLayoutProps) {
             const active = isNavItemActive(item);
             const Icon = item.icon;
             return (
-              <Link key={index} href={item.href} className={`flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors ${active ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}>
+              <Link
+                key={index}
+                href={item.href}
+                className={`flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors ${active ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
+              >
                 <Icon className="h-4 w-4" />
                 {item.label}
               </Link>
@@ -106,14 +150,20 @@ export default function SidebarLayout({ children }: SidebarLayoutProps) {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3 min-w-0">
               <Avatar className="h-9 w-9 bg-primary/10 text-primary border border-primary/20">
-                <AvatarFallback className="bg-transparent">{user.name.charAt(0).toUpperCase()}</AvatarFallback>
+                <AvatarFallback className="bg-transparent">
+                  {user.name.charAt(0).toUpperCase()}
+                </AvatarFallback>
               </Avatar>
               <div className="flex flex-col min-w-0">
-                <span className="text-sm font-medium truncate leading-tight">{user.name}</span>
-                <span className="text-xs text-muted-foreground capitalize">{user.role}</span>
+                <span className="text-sm font-medium truncate leading-tight">
+                  {user.name}
+                </span>
+                <span className="text-xs text-muted-foreground capitalize">
+                  {user.role}
+                </span>
               </div>
             </div>
-            <button 
+            <button
               onClick={() => logoutMutation.mutate()}
               disabled={logoutMutation.isPending}
               className="text-muted-foreground hover:text-foreground transition-colors p-2 rounded-md hover:bg-muted"
